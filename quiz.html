@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sfida all'Ultimo Verbo! - Quiz Show</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --success: #00b894;
+            --error: #d63031;
+            --warning: #fdcb6e;
+            --dark: #2d3436;
+            --light: #fab1a0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        #game-container {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            border: 4px solid var(--warning);
+        }
+
+        h1 { color: var(--warning); text-transform: uppercase; letter-spacing: 2px; }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        #question-box {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .btn {
+            background: transparent;
+            border: 2px solid white;
+            color: white;
+            padding: 15px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: var(--warning);
+            color: var(--dark);
+            transform: scale(1.05);
+        }
+
+        .btn.correct { background-color: var(--success) !important; border-color: var(--success); }
+        .btn.wrong { background-color: var(--error) !important; border-color: var(--error); }
+
+        #feedback {
+            margin-top: 20px;
+            height: 30px;
+            font-weight: bold;
+        }
+
+        #next-btn {
+            margin-top: 20px;
+            background: var(--success);
+            border: none;
+            padding: 10px 30px;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            display: none;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>🎬 Quiz Verbi! 🎬</h1>
+    
+    <div id="start-screen">
+        <p>Benvenuto, Campione! Sei pronto a sfidare il Modo Indicativo?</p>
+        <button class="btn" onclick="startGame()">INIZIA LA SFIDA</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="stats">
+            <span>Punti: <span id="score">0</span></span>
+            <span>Domanda: <span id="q-number">1</span>/10</span>
+        </div>
+
+        <div id="question-box">
+            <!-- La domanda apparirà qui -->
+        </div>
+
+        <div class="options-grid" id="options-container">
+            <!-- I bottoni appariranno qui -->
+        </div>
+
+        <div id="feedback"></div>
+        <button id="next-btn" onclick="loadQuestion()">PROSSIMA DOMANDA ➡️</button>
+    </div>
+
+    <div id="end-screen" class="hidden">
+        <h2>🏆 Fine Partita! 🏆</h2>
+        <p>Hai totalizzato <span id="final-score">0</span> punti!</p>
+        <button class="btn" onclick="location.reload()">GIOCA ANCORA</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "Analizza: 'Io mangio'", options: ["Presente", "Passato Prossimo", "Imperfetto", "Futuro"], correct: 0 },
+        { q: "Analizza: 'Noi avevamo dormito'", options: ["Trapassato Prossimo", "Trapassato Remoto", "Imperfetto", "Passato Prossimo"], correct: 0 },
+        { q: "Qual è la 1° pers. plur. del Futuro Semplice di 'ANDARE'?", options: ["Noi andiamo", "Noi andremo", "Voi andrete", "Noi andammo"], correct: 1 },
+        { q: "Analizza: 'Egli scrisse'", options: ["Passato Prossimo", "Imperfetto", "Passato Remoto", "Presente"], correct: 2 },
+        { q: "Qual è la 3° pers. sing. dell'Imperfetto di 'ESSERE'?", options: ["Lui fu", "Lui è", "Lui era", "Lui è stato"], correct: 2 },
+        { q: "'Tu avrai giocato' è un tempo...", options: ["Semplice", "Composto", "Impossibile", "Futuro Semplice"], correct: 1 },
+        { q: "Analizza: 'Voi aveste cantato'", options: ["Trapassato Remoto", "Trapassato Prossimo", "Passato Remoto", "Futuro Anteriore"], correct: 0 },
+        { q: "Qual è il Presente di 'POTERE' (2° pers. plur.)?", options: ["Voi potrete", "Voi potevate", "Voi potete", "Voi poteste"], correct: 2 },
+        { q: "Analizza: 'Loro avranno visto'", options: ["Futuro Semplice", "Futuro Anteriore", "Passato Prossimo", "Presente"], correct: 1 },
+        { q: "Che tempo è 'Io correvo'?", options: ["Passato Remoto", "Imperfetto", "Passato Prossimo", "Presente"], correct: 1 }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentQuestionIndex >= questions.length) {
+            showEndScreen();
+            return;
+        }
+
+        const q = questions[currentQuestionIndex];
+        document.getElementById('question-box').innerText = q.q;
+        document.getElementById('q-number').innerText = currentQuestionIndex + 1;
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('next-btn').style.display = "none";
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = "";
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.classList.add('btn');
+            btn.onclick = () => checkAnswer(index, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex, btn) {
+        const correctIndex = questions[currentQuestionIndex].correct;
+        const allButtons = document.querySelectorAll('.options-grid .btn');
+        
+        // Disabilita altri click
+        allButtons.forEach(b => b.style.pointerEvents = "none");
+
+        if (selectedIndex === correctIndex) {
+            btn.classList.add('correct');
+            document.getElementById('feedback').innerText = "🌟 CORRETTO! Grandioso!";
+            score += 10;
+            document.getElementById('score').innerText = score;
+        } else {
+            btn.classList.add('wrong');
+            allButtons[correctIndex].classList.add('correct');
+            document.getElementById('feedback').innerText = "❌ Oops! Ripassa bene!";
+        }
+
+        document.getElementById('next-btn').style.display = "inline-block";
+        currentQuestionIndex++;
+    }
+
+    function showEndScreen() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+    }
+</script>
+
+</body>
+</html>
+
